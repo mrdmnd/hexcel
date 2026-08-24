@@ -1564,7 +1564,7 @@ kbd {
 }
 
 .function-dialog {
-  width: min(720px, calc(100vw - 32px));
+  width: min(860px, calc(100vw - 32px));
   max-height: calc(100dvh - 80px);
   padding: 0;
   overflow: auto;
@@ -1609,7 +1609,7 @@ kbd {
 }
 
 .dialog-intro {
-  max-width: 580px;
+  max-width: 740px;
   margin: 14px 0;
   color: #74756d;
   font-size: 11px;
@@ -1658,6 +1658,50 @@ kbd {
   color: #85867d;
   font-size: 9px;
   line-height: 1.35;
+}
+
+.function-catalog {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 15px;
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+}
+
+.function-catalog section {
+  padding: 11px 12px;
+  background: #f2f0e8;
+  border: 1px solid #e1ded3;
+  border-radius: 7px;
+}
+
+.function-catalog section:last-child {
+  grid-column: 1 / -1;
+}
+
+.function-catalog h3 {
+  margin: 0 0 7px;
+  color: #55574f;
+  font-size: 9px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.function-catalog code {
+  display: block;
+  color: #297052;
+  font-family: var(--mono);
+  font-size: 8px;
+  font-weight: 720;
+  line-height: 1.7;
+}
+
+.function-catalog p {
+  margin: 6px 0 0;
+  color: #898a81;
+  font-size: 8px;
+  line-height: 1.45;
 }
 
 .dialog-tip {
@@ -1983,6 +2027,14 @@ kbd {
 
   .function-grid code {
     min-width: 108px;
+  }
+
+  .function-catalog {
+    grid-template-columns: 1fr;
+  }
+
+  .function-catalog section:last-child {
+    grid-column: auto;
   }
 }
 

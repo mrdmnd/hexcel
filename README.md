@@ -31,9 +31,28 @@ Edit the selected cell in the formula bar and press Enter. Useful examples:
 =AVG(RING(1))
 =CELL("NE2·E1") * 0.1
 =STEP("SW", 3)
+=SUM(DISK(2))
+=MEDIAN(WEDGE("W", 3))
+=COUNTIF(RAY("NE", 5), ">100")
+=INDEX(PATH("QUEEN"), 1)
 ```
 
 Compass references are relative and travel with an autofilled formula. `CELL("…")` addresses stay fixed. An accidental cycle evaluates to `#ORBIT!`, because “circular reference” was no longer geometrically ambitious enough.
+
+Hex-native range shapes replace rectangular ranges:
+
+- `RING(n)` selects cells exactly `n` steps away.
+- `DISK(n)` selects every other cell within `n` steps.
+- `RAY("NE", n)` selects a one-cell-wide spoke.
+- `WEDGE("E", n)` selects a 120-degree sector.
+- `PATH("NE2·E1")` follows a deterministic shortest route from the formula’s cell.
+- `ROUTE("QUEEN", "NE2·E1")` follows the shortest route between two fixed addresses.
+- `HIVE()` and `EDGE()` select the whole sheet or its outer ring. Range functions omit their owning cell by default where necessary to avoid guaranteed orbital references.
+- `RINGCOUNT`, `DISKCOUNT`, `RAYCOUNT`, `WEDGECOUNT`, and `PATHLENGTH` inspect range geometry without evaluating its cells.
+
+Those ranges work with standard-style aggregation, statistics, criteria, lookup, array, math, logic, date, and text functions. Highlights include `SUM`, `PRODUCT`, `AVERAGE`, `MEDIAN`, `MODE`, `STDEV`, `PERCENTILE`, `COUNTIF`, `SUMIF`, `XLOOKUP`, `INDEX`, `MATCH`, `SORT`, `FILTER`, `TEXTJOIN`, `IF`, `IFS`, `ROUND`, `CEILING`, `TODAY`, and dozens more in the in-app function guide.
+
+Apiary-approved aliases include `HONEY`, `NECTAR`, `SWARM`, `BEECOUNT`, `HEXPECTED`, `HEXDEV`, `HEXLOOKUP`, `HIVEMIND`, `HONEYCOMB`, `WAGGLE`, `STING`, `POLLEN`, and `BUZZ`.
 
 ## Controls
 

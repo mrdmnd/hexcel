@@ -289,6 +289,102 @@
     return frontier;
   }
 
+  function diskCoordinates(origin, radius) {
+    const requestedRadius = Math.max(0, Math.floor(radius));
+    const coordinates = [{ ...origin }];
+    const seen = new Set([keyOf(origin.q, origin.r)]);
+    for (let distance = 1; distance <= requestedRadius; distance += 1) {
+      for (const coordinate of ringCoordinates(origin, distance)) {
+        const key = keyOf(coordinate.q, coordinate.r);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        coordinates.push(coordinate);
+      }
+    }
+    return coordinates;
+  }
+
+  function rayCoordinates(origin, direction, length) {
+    const requestedLength = Math.max(0, Math.min(state.cells.size, Math.floor(length)));
+    const coordinates = [];
+    const seen = new Set([keyOf(origin.q, origin.r)]);
+    let cursor = { ...origin };
+    for (let step = 0; step < requestedLength; step += 1) {
+      const next = neighborCoordinate(cursor, direction, state.wrap);
+      if (!next) break;
+      const key = keyOf(next.q, next.r);
+      if (seen.has(key)) break;
+      seen.add(key);
+      coordinates.push(next);
+      cursor = next;
+    }
+    return coordinates;
+  }
+
+  function wedgeCoordinates(origin, direction, radius) {
+    const requestedRadius = Math.max(0, Math.floor(radius));
+    const directionIndex = DIRECTION_ORDER.indexOf(direction);
+    if (directionIndex < 0) return [];
+    const left = DIRECTION_ORDER[(directionIndex + 1) % DIRECTION_ORDER.length];
+    const right =
+      DIRECTION_ORDER[(directionIndex - 1 + DIRECTION_ORDER.length) % DIRECTION_ORDER.length];
+    const coordinates = [];
+    const seen = new Set();
+
+    const addCoordinateInWedge = (distance, sideDirection, offset) => {
+      const forward = DIRECTIONS[direction];
+      const side = DIRECTIONS[sideDirection];
+      const coordinate = {
+        q: origin.q + forward[0] * (distance - offset) + side[0] * offset,
+        r: origin.r + forward[1] * (distance - offset) + side[1] * offset,
+      };
+      const key = keyOf(coordinate.q, coordinate.r);
+      if (!state.cells.has(key) || seen.has(key)) return;
+      seen.add(key);
+      coordinates.push(coordinate);
+    };
+
+    for (let distance = 1; distance <= requestedRadius; distance += 1) {
+      for (let offset = 0; offset <= distance; offset += 1) {
+        addCoordinateInWedge(distance, left, offset);
+      }
+      for (let offset = 1; offset <= distance; offset += 1) {
+        addCoordinateInWedge(distance, right, offset);
+      }
+    }
+    return coordinates;
+  }
+
+  function shortestPathCoordinates(start, destination) {
+    const startKey = keyOf(start.q, start.r);
+    const destinationKey = keyOf(destination.q, destination.r);
+    if (startKey === destinationKey) return [{ ...start }];
+
+    const queue = [{ ...start }];
+    const previous = new Map([[startKey, null]]);
+    for (let index = 0; index < queue.length; index += 1) {
+      const coordinate = queue[index];
+      for (const direction of DIRECTION_ORDER) {
+        const next = directNeighbor(coordinate, direction);
+        if (!next) continue;
+        const nextKey = keyOf(next.q, next.r);
+        if (previous.has(nextKey)) continue;
+        previous.set(nextKey, keyOf(coordinate.q, coordinate.r));
+        queue.push(next);
+        if (nextKey === destinationKey) {
+          const path = [];
+          let cursorKey = destinationKey;
+          while (cursorKey) {
+            path.push(coordinateFromKey(cursorKey));
+            cursorKey = previous.get(cursorKey);
+          }
+          return path.reverse();
+        }
+      }
+    }
+    return [];
+  }
+
   function fail(code) {
     throw new Error(code);
   }
@@ -303,8 +399,83 @@
     fail("#VALUE!");
   }
 
+  function flattenValues(values) {
+    return values.flat(Infinity);
+  }
+
   function flattenNumbers(values) {
-    return values.flat(Infinity).map(numeric);
+    const numbers = [];
+    for (const value of flattenValues(values)) {
+      if (typeof value === "number" && Number.isFinite(value)) numbers.push(value);
+      else if (typeof value === "boolean") numbers.push(value ? 1 : 0);
+      else if (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value))) {
+        numbers.push(Number(value));
+      }
+    }
+    return numbers;
+  }
+
+  function average(numbers) {
+    if (!numbers.length) fail("#DIV/0!");
+    return numbers.reduce((sum, value) => sum + value, 0) / numbers.length;
+  }
+
+  function median(numbers) {
+    if (!numbers.length) fail("#N/A");
+    const sorted = [...numbers].sort((a, b) => a - b);
+    const midpoint = Math.floor(sorted.length / 2);
+    return sorted.length % 2
+      ? sorted[midpoint]
+      : (sorted[midpoint - 1] + sorted[midpoint]) / 2;
+  }
+
+  function variance(numbers, sample = true) {
+    const divisor = numbers.length - (sample ? 1 : 0);
+    if (divisor <= 0) fail("#DIV/0!");
+    const mean = average(numbers);
+    return numbers.reduce((sum, value) => sum + (value - mean) ** 2, 0) / divisor;
+  }
+
+  function percentile(numbers, requestedPercentile) {
+    if (!numbers.length) fail("#N/A");
+    const amount = Math.max(0, Math.min(1, requestedPercentile));
+    const sorted = [...numbers].sort((a, b) => a - b);
+    const position = (sorted.length - 1) * amount;
+    const lower = Math.floor(position);
+    const upper = Math.ceil(position);
+    const weight = position - lower;
+    return sorted[lower] * (1 - weight) + sorted[upper] * weight;
+  }
+
+  function criterionMatches(value, criterion) {
+    if (typeof criterion !== "string") return value === criterion;
+    const comparison = criterion.match(/^(<=|>=|<>|!=|=|<|>)(.*)$/);
+    const operator = comparison?.[1] ?? "=";
+    const rawTarget = (comparison?.[2] ?? criterion).trim();
+    const target =
+      rawTarget !== "" && Number.isFinite(Number(rawTarget)) ? Number(rawTarget) : rawTarget;
+    const comparableValue =
+      typeof target === "number" && Number.isFinite(Number(value)) ? Number(value) : String(value);
+
+    if (!comparison && /[*?]/.test(rawTarget)) {
+      const escaped = rawTarget.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+      const pattern = escaped.replace(/\*/g, ".*").replace(/\?/g, ".");
+      return new RegExp(`^${pattern}$`, "i").test(String(value));
+    }
+    if (operator === "=") return comparableValue === target;
+    if (operator === "<>" || operator === "!=") return comparableValue !== target;
+    if (operator === "<") return comparableValue < target;
+    if (operator === ">") return comparableValue > target;
+    if (operator === "<=") return comparableValue <= target;
+    if (operator === ">=") return comparableValue >= target;
+    return false;
+  }
+
+  function greatestCommonDivisor(first, second) {
+    let a = Math.abs(Math.trunc(first));
+    let b = Math.abs(Math.trunc(second));
+    while (b) [a, b] = [b, a % b];
+    return a;
   }
 
   function pollenAt(coordinate, amplitude = 10) {
@@ -398,7 +569,11 @@
     }
 
     take(value) {
-      if (this.tokens.current.value === value) {
+      if (
+        (this.tokens.current.type === "operator" ||
+          this.tokens.current.type === "punctuation") &&
+        this.tokens.current.value === value
+      ) {
         this.tokens.advance();
         return true;
       }
@@ -496,6 +671,22 @@
       return this.evaluateAt(keyOf(coordinate.q, coordinate.r));
     }
 
+    valuesAt(coordinates) {
+      return coordinates.map((coordinate) => this.valueAt(coordinate));
+    }
+
+    coordinateFromArgument(value) {
+      const coordinate = parseAddress(value);
+      if (!coordinate) fail("#REF!");
+      return coordinate;
+    }
+
+    directionFromArgument(value) {
+      const direction = String(value ?? "").toUpperCase();
+      if (!(direction in DIRECTIONS)) fail("#REF!");
+      return direction;
+    }
+
     reference(name) {
       if (name in DIRECTIONS) {
         return this.valueAt(neighborCoordinate(this.coordinate, name, state.wrap));
@@ -515,70 +706,562 @@
 
     call(name, args) {
       const numbers = () => flattenNumbers(args);
-      if (name === "SUM") return numbers().reduce((sum, value) => sum + value, 0);
-      if (name === "AVG" || name === "AVERAGE" || name === "HONEY") {
-        const values = args.length ? numbers() : flattenNumbers(this.call("NEIGHBORS", []));
-        return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
-      }
-      if (name === "MIN") return Math.min(...numbers());
-      if (name === "MAX") return Math.max(...numbers());
-      if (name === "COUNT") return numbers().length;
-      if (name === "ABS") return Math.abs(numeric(args[0] ?? 0));
-      if (name === "SQRT") return Math.sqrt(numeric(args[0] ?? 0));
-      if (name === "SIN") return Math.sin(numeric(args[0] ?? 0));
-      if (name === "COS") return Math.cos(numeric(args[0] ?? 0));
-      if (name === "POW") return Math.pow(numeric(args[0] ?? 0), numeric(args[1] ?? 1));
-      if (name === "MOD") {
-        const divisor = numeric(args[1] ?? 1);
-        if (divisor === 0) fail("#DIV/0!");
-        return numeric(args[0] ?? 0) % divisor;
-      }
-      if (name === "ROUND") {
-        const places = Math.max(0, Math.min(6, Math.floor(numeric(args[1] ?? 0))));
+      const values = () => flattenValues(args);
+      const firstValues = () => flattenValues([args[0] ?? []]);
+      const firstNumbers = () => flattenNumbers([args[0] ?? []]);
+      const rounded = (mode) => {
+        const value = numeric(args[0] ?? 0);
+        const places = Math.max(-6, Math.min(6, Math.trunc(numeric(args[1] ?? 0))));
         const factor = 10 ** places;
-        return Math.round((numeric(args[0] ?? 0) + Number.EPSILON) * factor) / factor;
+        if (mode === "up") return (Math.sign(value) * Math.ceil(Math.abs(value) * factor)) / factor;
+        if (mode === "down") return (Math.sign(value) * Math.floor(Math.abs(value) * factor)) / factor;
+        return Math.round((value + Number.EPSILON) * factor) / factor;
+      };
+      const valuesAtRange = (coordinates) => this.valuesAt(coordinates);
+
+      switch (name) {
+        case "SUM":
+        case "NECTAR":
+        case "SWARM":
+          return numbers().reduce((sum, value) => sum + value, 0);
+        case "PRODUCT":
+          return numbers().reduce((product, value) => product * value, 1);
+        case "AVG":
+        case "AVERAGE":
+        case "HEXPECTED":
+          return average(numbers());
+        case "HONEY":
+          return average(args.length ? numbers() : flattenNumbers(this.call("NEIGHBORS", [])));
+        case "MIN":
+          return numbers().length ? Math.min(...numbers()) : 0;
+        case "MAX":
+          return numbers().length ? Math.max(...numbers()) : 0;
+        case "COUNT":
+        case "BEECOUNT":
+          return numbers().length;
+        case "COUNTA":
+          return values().filter((value) => value !== "" && value !== null && value !== undefined).length;
+        case "MEDIAN":
+          return median(numbers());
+        case "MODE": {
+          const counts = new Map();
+          for (const value of numbers()) counts.set(value, (counts.get(value) ?? 0) + 1);
+          const ranked = [...counts].sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+          if (!ranked.length || ranked[0][1] < 2) fail("#N/A");
+          return ranked[0][0];
+        }
+        case "STDEV":
+        case "STDEVS":
+        case "HEXDEV":
+          return Math.sqrt(variance(numbers(), true));
+        case "STDEVP":
+          return Math.sqrt(variance(numbers(), false));
+        case "VAR":
+        case "VARS":
+          return variance(numbers(), true);
+        case "VARP":
+          return variance(numbers(), false);
+        case "SUMSQ":
+          return numbers().reduce((sum, value) => sum + value ** 2, 0);
+        case "LARGE": {
+          const sorted = firstNumbers().sort((a, b) => b - a);
+          const index = Math.trunc(numeric(args[1] ?? 1)) - 1;
+          if (index < 0 || index >= sorted.length) fail("#NUM!");
+          return sorted[index];
+        }
+        case "SMALL": {
+          const sorted = firstNumbers().sort((a, b) => a - b);
+          const index = Math.trunc(numeric(args[1] ?? 1)) - 1;
+          if (index < 0 || index >= sorted.length) fail("#NUM!");
+          return sorted[index];
+        }
+        case "RANK": {
+          const value = numeric(args[0] ?? 0);
+          const range = flattenNumbers([args[1] ?? []]);
+          const ascending = numeric(args[2] ?? 0) !== 0;
+          return 1 + range.filter((candidate) => (ascending ? candidate < value : candidate > value)).length;
+        }
+        case "PERCENTILE":
+          return percentile(firstNumbers(), numeric(args[1] ?? 0.5));
+        case "QUARTILE":
+          return percentile(firstNumbers(), numeric(args[1] ?? 2) / 4);
+        case "COUNTIF":
+          return firstValues().filter((value) => criterionMatches(value, args[1])).length;
+        case "SUMIF":
+        case "AVERAGEIF": {
+          const range = firstValues();
+          const sumRange = args.length > 2 ? flattenValues([args[2]]) : range;
+          const matches = range
+            .map((value, index) => (criterionMatches(value, args[1]) ? sumRange[index] : null))
+            .filter((value) => value !== null);
+          const matchingNumbers = flattenNumbers(matches);
+          return name === "SUMIF"
+            ? matchingNumbers.reduce((sum, value) => sum + value, 0)
+            : average(matchingNumbers);
+        }
+        case "SUMPRODUCT": {
+          const ranges = args.map((argument) => flattenNumbers([argument]));
+          const length = Math.min(...ranges.map((range) => range.length));
+          if (!Number.isFinite(length)) return 0;
+          let total = 0;
+          for (let index = 0; index < length; index += 1) {
+            total += ranges.reduce((product, range) => product * range[index], 1);
+          }
+          return total;
+        }
+
+        case "ABS":
+          return Math.abs(numeric(args[0] ?? 0));
+        case "SIGN":
+          return Math.sign(numeric(args[0] ?? 0));
+        case "SQRT":
+          return Math.sqrt(numeric(args[0] ?? 0));
+        case "CBRT":
+          return Math.cbrt(numeric(args[0] ?? 0));
+        case "EXP":
+          return Math.exp(numeric(args[0] ?? 0));
+        case "LN":
+          return Math.log(numeric(args[0] ?? 0));
+        case "LOG":
+          return Math.log(numeric(args[0] ?? 0)) / Math.log(numeric(args[1] ?? 10));
+        case "LOG10":
+          return Math.log10(numeric(args[0] ?? 0));
+        case "SIN":
+          return Math.sin(numeric(args[0] ?? 0));
+        case "COS":
+          return Math.cos(numeric(args[0] ?? 0));
+        case "TAN":
+          return Math.tan(numeric(args[0] ?? 0));
+        case "ASIN":
+          return Math.asin(numeric(args[0] ?? 0));
+        case "ACOS":
+          return Math.acos(numeric(args[0] ?? 0));
+        case "ATAN":
+          return Math.atan(numeric(args[0] ?? 0));
+        case "ATAN2":
+          return Math.atan2(numeric(args[0] ?? 0), numeric(args[1] ?? 0));
+        case "POW":
+        case "POWER":
+          return Math.pow(numeric(args[0] ?? 0), numeric(args[1] ?? 1));
+        case "MOD": {
+          const divisor = numeric(args[1] ?? 1);
+          if (divisor === 0) fail("#DIV/0!");
+          return numeric(args[0] ?? 0) % divisor;
+        }
+        case "ROUND":
+          return rounded("nearest");
+        case "ROUNDUP":
+          return rounded("up");
+        case "ROUNDDOWN":
+          return rounded("down");
+        case "CEILING": {
+          const significance = Math.abs(numeric(args[1] ?? 1));
+          if (significance === 0) return 0;
+          return Math.ceil(numeric(args[0] ?? 0) / significance) * significance;
+        }
+        case "FLOOR": {
+          const significance = Math.abs(numeric(args[1] ?? 1));
+          if (significance === 0) return 0;
+          return Math.floor(numeric(args[0] ?? 0) / significance) * significance;
+        }
+        case "INT":
+          return Math.floor(numeric(args[0] ?? 0));
+        case "TRUNC": {
+          const value = numeric(args[0] ?? 0);
+          const places = Math.max(0, Math.min(6, Math.trunc(numeric(args[1] ?? 0))));
+          const factor = 10 ** places;
+          return Math.trunc(value * factor) / factor;
+        }
+        case "CLAMP":
+          return Math.min(
+            numeric(args[2] ?? Number.POSITIVE_INFINITY),
+            Math.max(numeric(args[1] ?? Number.NEGATIVE_INFINITY), numeric(args[0] ?? 0)),
+          );
+        case "GCD":
+          return numbers().reduce((result, value) => greatestCommonDivisor(result, value), 0);
+        case "LCM":
+          return numbers().reduce(
+            (result, value) =>
+              result === 0 || value === 0
+                ? 0
+                : Math.abs(result * value) / greatestCommonDivisor(result, value),
+            1,
+          );
+        case "FACT": {
+          const value = Math.trunc(numeric(args[0] ?? 0));
+          if (value < 0 || value > 170) fail("#NUM!");
+          let result = 1;
+          for (let factor = 2; factor <= value; factor += 1) result *= factor;
+          return result;
+        }
+        case "COMBIN": {
+          const population = Math.trunc(numeric(args[0] ?? 0));
+          const choices = Math.trunc(numeric(args[1] ?? 0));
+          if (population < 0 || choices < 0 || choices > population) fail("#NUM!");
+          let result = 1;
+          for (let index = 1; index <= choices; index += 1) {
+            result = (result * (population - choices + index)) / index;
+          }
+          return result;
+        }
+
+        case "IF":
+          return numeric(args[0] ?? 0) ? (args[1] ?? 0) : (args[2] ?? 0);
+        case "IFS":
+          for (let index = 0; index + 1 < args.length; index += 2) {
+            if (numeric(args[index])) return args[index + 1];
+          }
+          fail("#N/A");
+        case "AND":
+          return numbers().every(Boolean) ? 1 : 0;
+        case "OR":
+          return numbers().some(Boolean) ? 1 : 0;
+        case "NOT":
+          return numeric(args[0] ?? 0) ? 0 : 1;
+        case "XOR":
+          return numbers().filter(Boolean).length % 2;
+        case "CHOOSE": {
+          const index = Math.trunc(numeric(args[0] ?? 1));
+          if (index < 1 || index >= args.length) fail("#VALUE!");
+          return args[index];
+        }
+        case "SWITCH": {
+          const expression = args[0];
+          for (let index = 1; index + 1 < args.length; index += 2) {
+            if (args[index] === expression) return args[index + 1];
+          }
+          if (args.length % 2 === 0) return args.at(-1);
+          fail("#N/A");
+        }
+        case "ISNUMBER":
+          return typeof args[0] === "number" && Number.isFinite(args[0]) ? 1 : 0;
+        case "ISTEXT":
+          return typeof args[0] === "string" ? 1 : 0;
+        case "ISBLANK":
+          return args[0] === "" || args[0] === null || args[0] === undefined ? 1 : 0;
+        case "ISEVEN":
+          return Math.abs(Math.trunc(numeric(args[0] ?? 0))) % 2 === 0 ? 1 : 0;
+        case "ISODD":
+          return Math.abs(Math.trunc(numeric(args[0] ?? 0))) % 2 === 1 ? 1 : 0;
+
+        case "CONCAT":
+        case "CONCATENATE":
+          return values().join("");
+        case "TEXTJOIN": {
+          const delimiter = String(args[0] ?? "");
+          const ignoreEmpty = Boolean(numeric(args[1] ?? 1));
+          const joinedValues = flattenValues(args.slice(2)).filter(
+            (value) => !ignoreEmpty || (value !== "" && value !== null && value !== undefined),
+          );
+          return joinedValues.join(delimiter);
+        }
+        case "LEN":
+          return String(args[0] ?? "").length;
+        case "UPPER":
+          return String(args[0] ?? "").toUpperCase();
+        case "LOWER":
+          return String(args[0] ?? "").toLowerCase();
+        case "PROPER":
+          return String(args[0] ?? "")
+            .toLowerCase()
+            .replace(/\b\w/g, (letter) => letter.toUpperCase());
+        case "TRIM":
+          return String(args[0] ?? "").trim().replace(/\s+/g, " ");
+        case "CLEAN":
+          return String(args[0] ?? "").replace(/[\u0000-\u001f\u007f]/g, "");
+        case "LEFT":
+          return String(args[0] ?? "").slice(0, Math.max(0, Math.trunc(numeric(args[1] ?? 1))));
+        case "RIGHT": {
+          const amount = Math.max(0, Math.trunc(numeric(args[1] ?? 1)));
+          return amount ? String(args[0] ?? "").slice(-amount) : "";
+        }
+        case "MID":
+          return String(args[0] ?? "").slice(
+            Math.max(0, Math.trunc(numeric(args[1] ?? 1)) - 1),
+            Math.max(0, Math.trunc(numeric(args[1] ?? 1)) - 1) +
+              Math.max(0, Math.trunc(numeric(args[2] ?? 0))),
+          );
+        case "REPLACE": {
+          const source = String(args[0] ?? "");
+          const start = Math.max(0, Math.trunc(numeric(args[1] ?? 1)) - 1);
+          const amount = Math.max(0, Math.trunc(numeric(args[2] ?? 0)));
+          return source.slice(0, start) + String(args[3] ?? "") + source.slice(start + amount);
+        }
+        case "SUBSTITUTE": {
+          const source = String(args[0] ?? "");
+          const search = String(args[1] ?? "");
+          const replacement = String(args[2] ?? "");
+          if (!search) return source;
+          if (args[3] === undefined) return source.split(search).join(replacement);
+          const requested = Math.trunc(numeric(args[3]));
+          let occurrence = 0;
+          return source.replaceAll(search, (match) => {
+            occurrence += 1;
+            return occurrence === requested ? replacement : match;
+          });
+        }
+        case "REPT":
+          return String(args[0] ?? "").repeat(
+            Math.max(0, Math.min(1000, Math.trunc(numeric(args[1] ?? 1)))),
+          );
+        case "FIND": {
+          const position = String(args[1] ?? "").indexOf(String(args[0] ?? ""));
+          if (position < 0) fail("#VALUE!");
+          return position + 1;
+        }
+        case "SEARCH": {
+          const position = String(args[1] ?? "")
+            .toLowerCase()
+            .indexOf(String(args[0] ?? "").toLowerCase());
+          if (position < 0) fail("#VALUE!");
+          return position + 1;
+        }
+        case "EXACT":
+          return String(args[0] ?? "") === String(args[1] ?? "") ? 1 : 0;
+        case "VALUE": {
+          const parsed = Number(String(args[0] ?? "").replaceAll(",", ""));
+          if (!Number.isFinite(parsed)) fail("#VALUE!");
+          return parsed;
+        }
+        case "CHAR":
+          return String.fromCharCode(Math.trunc(numeric(args[0] ?? 0)));
+        case "CODE":
+          return String(args[0] ?? "").charCodeAt(0) || 0;
+        case "TEXT": {
+          const value = numeric(args[0] ?? 0);
+          const pattern = String(args[1] ?? "0");
+          if (pattern.endsWith("%")) {
+            const decimals = pattern.split(".")[1]?.replace("%", "").length ?? 0;
+            return `${(value * 100).toFixed(decimals)}%`;
+          }
+          const decimals = pattern.split(".")[1]?.length ?? 0;
+          return value.toLocaleString(undefined, {
+            useGrouping: pattern.includes(","),
+            minimumFractionDigits: decimals,
+            maximumFractionDigits: decimals,
+          });
+        }
+
+        case "INDEX": {
+          const range = firstValues();
+          const index = Math.trunc(numeric(args[1] ?? 1)) - 1;
+          if (index < 0 || index >= range.length) fail("#REF!");
+          return range[index];
+        }
+        case "MATCH":
+        case "XMATCH": {
+          const range = flattenValues([args[1] ?? []]);
+          const index = range.findIndex((value) => criterionMatches(value, args[0]));
+          if (index < 0) fail("#N/A");
+          return index + 1;
+        }
+        case "XLOOKUP":
+        case "HEXLOOKUP": {
+          const lookupRange = flattenValues([args[1] ?? []]);
+          const returnRange = flattenValues([args[2] ?? []]);
+          const index = lookupRange.findIndex((value) => criterionMatches(value, args[0]));
+          if (index < 0) {
+            if (args.length > 3) return args[3];
+            fail("#N/A");
+          }
+          if (index >= returnRange.length) fail("#REF!");
+          return returnRange[index];
+        }
+        case "UNIQUE":
+          return [...new Set(firstValues())];
+        case "SORT":
+          return [...firstValues()].sort((first, second) =>
+            typeof first === "number" && typeof second === "number"
+              ? first - second
+              : String(first).localeCompare(String(second)),
+          );
+        case "REVERSE":
+          return [...firstValues()].reverse();
+        case "TAKE": {
+          const amount = Math.trunc(numeric(args[1] ?? 1));
+          return amount >= 0 ? firstValues().slice(0, amount) : firstValues().slice(amount);
+        }
+        case "DROP": {
+          const amount = Math.trunc(numeric(args[1] ?? 1));
+          return amount >= 0 ? firstValues().slice(amount) : firstValues().slice(0, amount);
+        }
+        case "SEQUENCE": {
+          const amount = Math.max(0, Math.min(1000, Math.trunc(numeric(args[0] ?? 1))));
+          const start = numeric(args[1] ?? 1);
+          const step = numeric(args[2] ?? 1);
+          return Array.from({ length: amount }, (_, index) => start + index * step);
+        }
+        case "FILTER": {
+          const range = firstValues();
+          const include = flattenValues([args[1] ?? []]);
+          return range.filter((_, index) => Boolean(include[index % Math.max(1, include.length)]));
+        }
+
+        case "TODAY":
+          return new Date().toISOString().slice(0, 10);
+        case "NOW":
+          return new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+        case "DATE": {
+          const date = new Date(
+            Date.UTC(
+              Math.trunc(numeric(args[0] ?? 1970)),
+              Math.trunc(numeric(args[1] ?? 1)) - 1,
+              Math.trunc(numeric(args[2] ?? 1)),
+            ),
+          );
+          return date.toISOString().slice(0, 10);
+        }
+        case "YEAR":
+        case "MONTH":
+        case "DAY": {
+          const date = new Date(String(args[0] ?? ""));
+          if (Number.isNaN(date.getTime())) fail("#VALUE!");
+          if (name === "YEAR") return date.getUTCFullYear();
+          if (name === "MONTH") return date.getUTCMonth() + 1;
+          return date.getUTCDate();
+        }
+
+        case "POLLEN":
+        case "BUZZ":
+          return pollenAt(this.coordinate, args[0] ?? 10);
+        case "RAND":
+          return (pollenAt(this.coordinate, 2) + 1) / 2;
+        case "RANDBETWEEN": {
+          const lower = Math.ceil(numeric(args[0] ?? 0));
+          const upper = Math.floor(numeric(args[1] ?? 1));
+          if (upper < lower) fail("#NUM!");
+          const random = (pollenAt(this.coordinate, 2) + 1) / 2;
+          return lower + Math.floor(random * (upper - lower + 1));
+        }
+        case "RING":
+          return valuesAtRange(ringCoordinates(this.coordinate, numeric(args[0] ?? 1)));
+        case "DISK":
+        case "HONEYCOMB":
+        case "COLONY": {
+          const coordinates = diskCoordinates(this.coordinate, numeric(args[0] ?? 1));
+          const includeSelf = numeric(args[1] ?? 0) !== 0;
+          return valuesAtRange(includeSelf ? coordinates : coordinates.slice(1));
+        }
+        case "NEIGHBORS":
+        case "NEIGHBOURS":
+          return valuesAtRange(
+            DIRECTION_ORDER.map((direction) =>
+              neighborCoordinate(this.coordinate, direction, state.wrap),
+            ).filter(Boolean),
+          );
+        case "RAY":
+        case "SPOKE":
+        case "WAGGLE":
+          return valuesAtRange(
+            rayCoordinates(
+              this.coordinate,
+              this.directionFromArgument(args[0]),
+              numeric(args[1] ?? HIVE_RADIUS),
+            ),
+          );
+        case "WEDGE":
+          return valuesAtRange(
+            wedgeCoordinates(
+              this.coordinate,
+              this.directionFromArgument(args[0]),
+              numeric(args[1] ?? 1),
+            ),
+          );
+        case "PATH":
+        case "ROUTE": {
+          const start =
+            args.length > 1 ? this.coordinateFromArgument(args[0]) : { ...this.coordinate };
+          const destination = this.coordinateFromArgument(args.length > 1 ? args[1] : args[0]);
+          const path = shortestPathCoordinates(start, destination);
+          return valuesAtRange(args.length > 1 ? path : path.slice(1));
+        }
+        case "HIVE": {
+          const includeSelf = numeric(args[0] ?? 0) !== 0;
+          return valuesAtRange(
+            [...state.cells.values()].filter(
+              (coordinate) => includeSelf || coordinate.key !== this.coordinate.key,
+            ),
+          );
+        }
+        case "EDGE": {
+          const includeSelf = numeric(args[0] ?? 0) !== 0;
+          return valuesAtRange(
+            [...state.cells.values()].filter(
+              (coordinate) =>
+                hexDistance(coordinate) === HIVE_RADIUS &&
+                (includeSelf || coordinate.key !== this.coordinate.key),
+            ),
+          );
+        }
+        case "CELL":
+          return this.valueAt(this.coordinateFromArgument(args[0]));
+        case "QUEEN":
+          return this.valueAt({ q: 0, r: 0 });
+        case "HEX": {
+          const coordinate = {
+            q: Math.trunc(numeric(args[0] ?? 0)),
+            r: Math.trunc(numeric(args[1] ?? 0)),
+          };
+          if (!state.cells.has(keyOf(coordinate.q, coordinate.r))) fail("#REF!");
+          return this.valueAt(coordinate);
+        }
+        case "STEP":
+        case "WRAP":
+        case "STING": {
+          const coordinate = stepCoordinate(
+            this.coordinate,
+            this.directionFromArgument(args[0]),
+            Math.max(0, Math.trunc(numeric(args[1] ?? 1))),
+            state.wrap,
+          );
+          return this.valueAt(coordinate);
+        }
+        case "DISTANCE": {
+          const start =
+            args.length > 1 ? this.coordinateFromArgument(args[0]) : { ...this.coordinate };
+          const destination =
+            args.length > 0
+              ? this.coordinateFromArgument(args.length > 1 ? args[1] : args[0])
+              : { q: 0, r: 0 };
+          return hexDistance(start, destination);
+        }
+        case "ADDRESS":
+          if (!args.length) return addressOf(this.coordinate.q, this.coordinate.r);
+          return addressOf(Math.trunc(numeric(args[0])), Math.trunc(numeric(args[1])));
+        case "COORD": {
+          const axis = String(args[0] ?? "Q").toUpperCase();
+          if (axis === "Q") return this.coordinate.q;
+          if (axis === "R") return this.coordinate.r;
+          if (axis === "S") return -this.coordinate.q - this.coordinate.r;
+          fail("#REF!");
+        }
+        case "RINGCOUNT": {
+          const radius = Math.max(0, Math.trunc(numeric(args[0] ?? 1)));
+          return radius === 0 ? 1 : radius * 6;
+        }
+        case "DISKCOUNT":
+          return Math.max(0, diskCoordinates(this.coordinate, numeric(args[0] ?? 1)).length - 1);
+        case "RAYCOUNT":
+          return rayCoordinates(
+            this.coordinate,
+            this.directionFromArgument(args[0]),
+            numeric(args[1] ?? HIVE_RADIUS),
+          ).length;
+        case "WEDGECOUNT":
+          return wedgeCoordinates(
+            this.coordinate,
+            this.directionFromArgument(args[0]),
+            numeric(args[1] ?? 1),
+          ).length;
+        case "PATHLENGTH":
+          return hexDistance(this.coordinate, this.coordinateFromArgument(args[0]));
+        case "HIVEMIND": {
+          const coordinates = diskCoordinates(this.coordinate, numeric(args[0] ?? 1)).slice(1);
+          return average(flattenNumbers(valuesAtRange(coordinates)));
+        }
+        default:
+          fail("#NAME?");
       }
-      if (name === "CLAMP") {
-        return Math.min(
-          numeric(args[2] ?? Number.POSITIVE_INFINITY),
-          Math.max(numeric(args[1] ?? Number.NEGATIVE_INFINITY), numeric(args[0] ?? 0)),
-        );
-      }
-      if (name === "IF") return numeric(args[0] ?? 0) ? (args[1] ?? 0) : (args[2] ?? 0);
-      if (name === "AND") return numbers().every(Boolean) ? 1 : 0;
-      if (name === "OR") return numbers().some(Boolean) ? 1 : 0;
-      if (name === "POLLEN" || name === "BUZZ") return pollenAt(this.coordinate, args[0] ?? 10);
-      if (name === "RING") {
-        const radius = numeric(args[0] ?? 1);
-        return ringCoordinates(this.coordinate, radius).map((coordinate) => this.valueAt(coordinate));
-      }
-      if (name === "NEIGHBORS" || name === "NEIGHBOURS") {
-        return DIRECTION_ORDER.map((direction) =>
-          this.valueAt(neighborCoordinate(this.coordinate, direction, state.wrap)),
-        );
-      }
-      if (name === "CELL") {
-        const coordinate = parseAddress(args[0]);
-        if (!coordinate) fail("#REF!");
-        return this.valueAt(coordinate);
-      }
-      if (name === "HEX") {
-        const coordinate = { q: Math.trunc(numeric(args[0] ?? 0)), r: Math.trunc(numeric(args[1] ?? 0)) };
-        if (!state.cells.has(keyOf(coordinate.q, coordinate.r))) fail("#REF!");
-        return this.valueAt(coordinate);
-      }
-      if (name === "STEP" || name === "WRAP") {
-        const direction = String(args[0] ?? "").toUpperCase();
-        if (!(direction in DIRECTIONS)) fail("#REF!");
-        const coordinate = stepCoordinate(
-          this.coordinate,
-          direction,
-          Math.max(0, Math.trunc(numeric(args[1] ?? 1))),
-          state.wrap,
-        );
-        return this.valueAt(coordinate);
-      }
-      fail("#NAME?");
     }
   }
 
@@ -628,6 +1311,13 @@
     if (absolute >= 10000) return value.toLocaleString(undefined, { maximumFractionDigits: 0 });
     if (absolute > 0 && absolute < 0.01) return value.toExponential(1);
     return Number(value.toFixed(1)).toLocaleString(undefined, { maximumFractionDigits: 1 });
+  }
+
+  function compactValue(value, maximumLength = 9) {
+    const formatted = formatValue(value);
+    return formatted.length > maximumLength
+      ? `${formatted.slice(0, maximumLength - 1)}…`
+      : formatted;
   }
 
   function mixColor(first, second, amount) {
@@ -717,7 +1407,7 @@
       group.append(address);
 
       const value = svgElement("text", { y: 7, class: "cell-value" });
-      value.textContent = formatValue(cell.computed);
+      value.textContent = compactValue(cell.computed);
       group.append(value);
 
       if (cell.note) {
@@ -795,6 +1485,27 @@
     if (cell.input.includes("RING")) {
       return "Consults an entire ring of nearby stakeholders before making a number.";
     }
+    if (/\b(DISK|HONEYCOMB|COLONY)\b/.test(cell.input)) {
+      return "Audits a compact hexagonal district: every cell within the requested radius.";
+    }
+    if (/\b(RAY|SPOKE|WAGGLE)\b/.test(cell.input)) {
+      return "Projects a one-cell-wide range along a spoke until the edge—or through it.";
+    }
+    if (cell.input.includes("WEDGE")) {
+      return "Rolls up a 120-degree slice of the org chart. Synergy has an angle now.";
+    }
+    if (/\b(PATH|ROUTE)\b/.test(cell.input)) {
+      return "Follows a deterministic shortest path between hive addresses.";
+    }
+    if (/\b(XLOOKUP|MATCH|INDEX)\b/.test(cell.input)) {
+      return "Performs a lookup over a hex-shaped range. VLOOKUP has lost its sense of vertical.";
+    }
+    if (/\b(MEDIAN|MODE|STDEV|VAR|PERCENTILE|RANK)\b/.test(cell.input)) {
+      return "Applies respectable statistics to a deeply unserious geometry.";
+    }
+    if (/\b(CONCAT|TEXTJOIN|UPPER|LOWER|PROPER)\b/.test(cell.input)) {
+      return "Turns nearby data into text, because eventually every analysis becomes a label.";
+    }
     if (cell.input.includes("NEIGHBOR")) {
       return "Asks all six immediate neighbors. Consensus may create an orbital reference.";
     }
@@ -816,7 +1527,7 @@
     dom.addressValue.textContent = address;
     dom.formulaInput.value = cell.input;
     dom.inspectorAddress.textContent = address;
-    dom.identityValue.textContent = value;
+    dom.identityValue.textContent = compactValue(cell.computed, 8);
     dom.identityLabel.textContent = cell.label;
     dom.identityNote.textContent = cell.note || (cell.input.startsWith("=") ? "Distributed Nectar Forecast" : "Unlabeled Honey Asset");
     dom.coordinateLine.textContent = `axial q ${cell.q} · r ${cell.r} · s ${-cell.q - cell.r}`;

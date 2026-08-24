@@ -272,6 +272,9 @@
               <button data-insert="SE">SE</button>
               <button data-insert="SW">SW</button>
               <button data-insert="RING(1)">RING(1)</button>
+              <button data-insert="DISK(2)">DISK(2)</button>
+              <button data-insert="RAY(&quot;E&quot;, 3)">RAY("E", 3)</button>
+              <button data-insert="ADDRESS()">ADDRESS()</button>
               <button data-insert="INWARD">INWARD</button>
             </div>
           </section>
@@ -331,44 +334,79 @@
           </div>
           <button class="dialog-close" value="close" aria-label="Close">×</button>
         </div>
-        <p class="dialog-intro">Formulas begin with <code>=</code>. Direction names are relative to whichever cell owns the formula, so autofill behaves itself in every spoke.</p>
+        <p class="dialog-intro">Formulas begin with <code>=</code>. Direction names are relative to whichever cell owns the formula, while hive addresses are fixed shortest paths from <code>QUEEN</code>. Range functions return hex-shaped collections that can be fed into familiar spreadsheet functions.</p>
         <div class="function-grid">
           <button type="button" data-formula="=ROUND(INWARD * 0.88 + POLLEN(12), 1)">
             <code>INWARD</code>
             <span>The neighbor one ring closer to QUEEN.</span>
           </button>
-          <button type="button" data-formula="=AVG(RING(1))">
-            <code>RING(n)</code>
-            <span>All cells exactly n hex-steps away.</span>
+          <button type="button" data-formula="=ROUND(AVERAGE(RAY(&quot;W&quot;, 3)), 1)">
+            <code>RAY("W", n)</code>
+            <span>A one-cell-wide range fired down a spoke.</span>
           </button>
-          <button type="button" data-formula="=SUM(NE, E, SE)">
-            <code>NE · E · SE</code>
-            <span>Compass references that travel when filled.</span>
+          <button type="button" data-formula="=DISKCOUNT(2)">
+            <code>DISKCOUNT(n)</code>
+            <span>How many cells fit within n steps, excluding this one.</span>
           </button>
-          <button type="button" data-formula="=CELL(&quot;QUEEN&quot;) * 0.1">
-            <code>CELL("NE2·E1")</code>
-            <span>A fixed hive address. QUEEN is the origin.</span>
+          <button type="button" data-formula="=MEDIAN(WEDGE(&quot;W&quot;, 2))">
+            <code>WEDGE("W", n)</code>
+            <span>A 120-degree slice of nearby stakeholders.</span>
           </button>
-          <button type="button" data-formula="=POLLEN(20)">
-            <code>POLLEN(n)</code>
-            <span>Deterministic local noise. Auditors love it.</span>
+          <button type="button" data-formula="=INDEX(PATH(&quot;QUEEN&quot;), 1)">
+            <code>PATH("QUEEN")</code>
+            <span>Values along a deterministic shortest route.</span>
           </button>
-          <button type="button" data-formula="=ROUND(AVG(NEIGHBORS()), 1)">
-            <code>NEIGHBORS()</code>
-            <span>The complete six-cell executive committee.</span>
+          <button type="button" data-formula="=DISTANCE(&quot;QUEEN&quot;)">
+            <code>DISTANCE(address)</code>
+            <span>Hex steps from here to a fixed hive address.</span>
           </button>
-          <button type="button" data-formula="=CLAMP(INWARD * 1.1, 0, 200)">
-            <code>CLAMP(x, lo, hi)</code>
-            <span>Synergy, but with adult supervision.</span>
+          <button type="button" data-formula="=COUNTIF(RAY(&quot;W&quot;, 4), &quot;&gt;80&quot;)">
+            <code>COUNTIF(range, rule)</code>
+            <span>Count qualifying cells along any hex-shaped range.</span>
           </button>
-          <button type="button" data-formula="=STEP(&quot;NE&quot;, 3)">
-            <code>STEP("NE", n)</code>
-            <span>Look n cells away; edge looping included.</span>
+          <button type="button" data-formula="=TEXTJOIN(&quot; → &quot;, TRUE, ADDRESS(), &quot;QUEEN&quot;)">
+            <code>TEXTJOIN(…)</code>
+            <span>Turn a route into a tiny management presentation.</span>
           </button>
+          <button type="button" data-formula="=ROUND(STDEV(W, NW, SW), 1)">
+            <code>STDEV(range)</code>
+            <span>Quantify how badly the neighborhood disagrees.</span>
+          </button>
+          <button type="button" data-formula="=QUEEN() * 0.1 + POLLEN(8)">
+            <code>QUEEN() · POLLEN()</code>
+            <span>Executive guidance plus locally sourced uncertainty.</span>
+          </button>
+        </div>
+        <div class="function-catalog">
+          <section>
+            <h3>Hex ranges &amp; references</h3>
+            <code>CELL · QUEEN · STEP · RING · DISK · RAY · WEDGE · PATH · ROUTE · HIVE · EDGE · HEX · DISTANCE · ADDRESS · COORD · RINGCOUNT · DISKCOUNT · RAYCOUNT · WEDGECOUNT · PATHLENGTH</code>
+            <p>Rectangles became rings, disks, rays, wedges, and shortest paths. VLOOKUP has been asked to leave the premises.</p>
+          </section>
+          <section>
+            <h3>Aggregation &amp; statistics</h3>
+            <code>SUM · PRODUCT · AVERAGE · MIN · MAX · COUNT · COUNTA · MEDIAN · MODE · STDEV · STDEVP · VAR · PERCENTILE · QUARTILE · RANK · LARGE · SMALL · COUNTIF · SUMIF · AVERAGEIF · SUMPRODUCT</code>
+            <p>The sober numerical functions, now operating in an unserious geometry.</p>
+          </section>
+          <section>
+            <h3>Math &amp; logic</h3>
+            <code>ABS · SIGN · SQRT · POWER · EXP · LN · LOG · SIN · COS · TAN · MOD · ROUND · ROUNDUP · ROUNDDOWN · CEILING · FLOOR · CLAMP · GCD · LCM · FACT · COMBIN · IF · IFS · AND · OR · NOT · XOR · SWITCH · CHOOSE</code>
+            <p>All the usual ways to turn perfectly good inputs into an executive metric.</p>
+          </section>
+          <section>
+            <h3>Text, lookup &amp; arrays</h3>
+            <code>CONCAT · TEXTJOIN · LEN · UPPER · LOWER · PROPER · TRIM · LEFT · RIGHT · MID · SUBSTITUTE · REPT · FIND · SEARCH · TEXT · VALUE · INDEX · MATCH · XLOOKUP · HEXLOOKUP · UNIQUE · SORT · FILTER · TAKE · DROP · SEQUENCE</code>
+            <p>Join, label, search, sort, and lookup values from any hex-shaped range.</p>
+          </section>
+          <section>
+            <h3>Apiary-approved aliases</h3>
+            <code>HONEY · NECTAR · SWARM · BEECOUNT · HEXPECTED · HEXDEV · HIVEMIND · HONEYCOMB · COLONY · SPOKE · WAGGLE · STING · POLLEN · BUZZ</code>
+            <p>Statistically equivalent; significantly better in a quarterly readout.</p>
+          </section>
         </div>
         <div class="dialog-tip">
           <span>PRO TIP</span>
-          Click a recipe to load it into the selected cell, then drag the cell’s stinger to propagate the organizational mistake.
+          Click a recipe to apply it, then drag the cell’s stinger to propagate the organizational mistake. Hex ranges omit their owning cell unless explicitly noted, reducing accidental orbital references.
         </div>
       </form>
     </dialog>

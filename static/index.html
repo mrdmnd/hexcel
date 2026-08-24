@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="HEXcel: the spreadsheet that rejects rectangular thinking."
+    />
+    <meta name="theme-color" content="#171814" />
+    <title>HEXcel — cells with six sides</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand-lockup" aria-label="HEXcel">
+          <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M24 2 43 13v22L24 46 5 35V13Z" />
+            <path class="brand-h" d="M16 14v20m16-20v20M16 24h16" />
+          </svg>
+          <div>
+            <div class="wordmark">HEX<span>cel</span><sup>β</sup></div>
+            <div class="tagline">Six sides. Zero limits. Some consequences.</div>
+          </div>
+        </div>
+
+        <div class="document-title">
+          <span class="eyebrow">WORKBOOK / HIGHLY EXPERIMENTAL</span>
+          <div class="title-line">
+            <span class="title-dot"></span>
+            <strong>FY26 Nectar Allocation Model</strong>
+            <button class="icon-button tiny" data-toast="Starred in the collective consciousness" aria-label="Star workbook">
+              ☆
+            </button>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <div class="save-state">
+            <span class="pulse-dot"></span>
+            <span>Saved to the hive mind</span>
+          </div>
+          <button class="avatar-stack" data-toast="7 bees are pretending to work" aria-label="View collaborators">
+            <span>QB</span><span>HR</span><span>+5</span>
+          </button>
+          <button class="primary-button" id="share-button">
+            <span>Release the bees</span>
+            <span aria-hidden="true">↗</span>
+          </button>
+        </div>
+      </header>
+
+      <nav class="menubar" aria-label="Application menu">
+        <button data-toast="File cabinet successfully hexagonized">File</button>
+        <button data-toast="Try the formula bar, coward">Edit</button>
+        <button data-toast="You are already viewing it">View</button>
+        <button data-toast="Insert → Additional side">Insert</button>
+        <button id="format-menu">Format</button>
+        <button id="swarm-menu">Swarm</button>
+        <button id="help-button">Help</button>
+        <span class="menu-spacer"></span>
+        <span class="sheet-motto">“It’s pivot tables all the way down.”</span>
+      </nav>
+
+      <div class="toolbar" role="toolbar" aria-label="Spreadsheet controls">
+        <div class="tool-group">
+          <button class="tool-button" id="undo-button" aria-label="Undo" title="Undo">
+            <span aria-hidden="true">↶</span>
+          </button>
+          <button class="tool-button" id="redo-button" aria-label="Redo" title="Redo">
+            <span aria-hidden="true">↷</span>
+          </button>
+        </div>
+        <div class="tool-divider"></div>
+        <div class="tool-group zoom-group">
+          <button class="tool-button" id="zoom-out" aria-label="Zoom out">−</button>
+          <button class="zoom-readout" id="zoom-readout" aria-label="Current zoom">100%</button>
+          <button class="tool-button" id="zoom-in" aria-label="Zoom in">+</button>
+        </div>
+        <div class="tool-divider"></div>
+        <div class="tool-group desktop-tools">
+          <button class="tool-button text-tool" data-toast="Currency converted to jars">₿zz</button>
+          <button class="tool-button text-tool" data-toast="Pollen percentage applied">%</button>
+          <button class="tool-button text-tool" data-toast="One decimal of plausible precision">.0</button>
+        </div>
+        <div class="tool-divider desktop-tools"></div>
+        <div class="tool-group desktop-tools">
+          <button class="tool-button text-tool strong" data-toast="Now aggressively bold">B</button>
+          <button class="tool-button text-tool italic" data-toast="Now leaning into Q4">I</button>
+          <button class="tool-button" data-toast="Honey-colored, obviously" aria-label="Fill color">
+            <span class="paint-chip"></span>
+          </button>
+        </div>
+        <div class="toolbar-spacer"></div>
+        <label class="wrap-control" title="Neighbor formulas crossing an edge re-enter opposite the hive">
+          <span class="wrap-icon" aria-hidden="true">⟳</span>
+          <span>Loop edges</span>
+          <input id="wrap-toggle" type="checkbox" checked />
+          <span class="switch"></span>
+        </label>
+        <div class="view-switcher" aria-label="View mode">
+          <button class="active" data-mode="grid" aria-pressed="true">
+            <span aria-hidden="true">⬢</span> Hive
+          </button>
+          <button data-mode="globe" aria-pressed="false">
+            <span aria-hidden="true">◉</span> Planet
+          </button>
+        </div>
+        <button class="tool-button reset-button" id="reset-button" title="Reset demo" aria-label="Reset demo">↺</button>
+      </div>
+
+      <div class="formula-bar">
+        <button class="address-box" id="address-box" title="Copy hive address">
+          <span id="address-value">QUEEN</span>
+          <span class="address-caret">⌄</span>
+        </button>
+        <button class="fx-button" id="fx-button" aria-label="Open function guide">ƒ<span>x</span></button>
+        <input
+          id="formula-input"
+          aria-label="Formula"
+          autocomplete="off"
+          spellcheck="false"
+          value="120"
+        />
+        <div class="formula-state" id="formula-state">
+          <span class="state-dot"></span>
+          <span>constant</span>
+        </div>
+        <button class="formula-submit" id="formula-submit" aria-label="Apply formula">Apply</button>
+      </div>
+
+      <main class="workspace">
+        <section class="board-panel" id="board-panel" aria-label="HEXcel worksheet">
+          <div class="grid-surface active" id="grid-surface">
+            <svg
+              id="hex-grid"
+              viewBox="-650 -430 1300 860"
+              role="grid"
+              aria-label="Hexagonal spreadsheet"
+            >
+              <defs>
+                <filter id="cell-shadow" x="-30%" y="-30%" width="160%" height="160%">
+                  <feDropShadow dx="0" dy="3" stdDeviation="4" flood-opacity=".12" />
+                </filter>
+                <filter id="selected-glow" x="-60%" y="-60%" width="220%" height="220%">
+                  <feDropShadow dx="0" dy="0" stdDeviation="8" flood-color="#ffb703" flood-opacity=".5" />
+                </filter>
+                <radialGradient id="surface-glow">
+                  <stop offset="0%" stop-color="#fffae8" stop-opacity=".95" />
+                  <stop offset="70%" stop-color="#f4f0e6" stop-opacity=".45" />
+                  <stop offset="100%" stop-color="#eee9dc" stop-opacity="0" />
+                </radialGradient>
+                <pattern id="micro-dots" width="18" height="18" patternUnits="userSpaceOnUse">
+                  <circle cx="1" cy="1" r="1" fill="#302f29" opacity=".12" />
+                </pattern>
+              </defs>
+              <rect x="-1100" y="-850" width="2200" height="1700" fill="url(#micro-dots)" />
+              <circle cx="0" cy="0" r="520" fill="url(#surface-glow)" />
+              <g id="axis-layer"></g>
+              <g id="cells-layer"></g>
+              <g id="interaction-layer"></g>
+            </svg>
+
+            <div class="onboarding-card" id="onboarding-card">
+              <button class="dismiss-card" id="dismiss-onboarding" aria-label="Dismiss">×</button>
+              <div class="onboarding-icon">↘</div>
+              <div>
+                <strong>Autofill has six opinions now.</strong>
+                <p>Grab the amber <em>stinger</em> on a selected cell and drag along any spoke.</p>
+              </div>
+            </div>
+
+            <div class="board-coordinates">
+              <span><kbd>drag</kbd> pan</span>
+              <span><kbd>scroll</kbd> zoom</span>
+              <span><kbd>W E</kbd> upper spokes</span>
+              <span><kbd>A S D</kbd> middle spokes</span>
+              <span><kbd>Z X</kbd> lower spokes</span>
+            </div>
+          </div>
+
+          <div class="globe-surface" id="globe-surface">
+            <canvas id="globe-canvas" aria-label="Spherical HEXcel spreadsheet"></canvas>
+            <div class="space-noise"></div>
+            <div class="orbital-header">
+              <span class="live-pill"><i></i> ORBITAL CALCULATION ACTIVE</span>
+              <h2>The sheet has no edge.<br />Legal is concerned.</h2>
+              <p>Every border reference wraps. Drag the planet to audit another hemisphere.</p>
+            </div>
+            <div class="topology-card">
+              <span class="topology-label">TOPOLOGY AUDIT</span>
+              <div class="audit-row">
+                <strong>157</strong><span>hexagons</span>
+              </div>
+              <div class="audit-row warning">
+                <strong>12</strong><span>mandatory pentagons</span>
+              </div>
+              <p>Euler said we need them. We have opened a ticket.</p>
+            </div>
+            <div class="orbit-hint">
+              <span class="orbit-mouse">↔</span>
+              <span>drag to rotate</span>
+            </div>
+            <div class="globe-selection" id="globe-selection">
+              <span>SELECTED TILE</span>
+              <strong>QUEEN</strong>
+              <em>120</em>
+            </div>
+          </div>
+
+          <div class="floating-zoom">
+            <button id="fit-view" aria-label="Fit sheet to view" title="Fit to view">⌗</button>
+            <button id="floating-plus" aria-label="Zoom in">+</button>
+            <button id="floating-minus" aria-label="Zoom out">−</button>
+          </div>
+        </section>
+
+        <aside class="inspector" id="inspector">
+          <div class="inspector-heading">
+            <div>
+              <span class="eyebrow">CELL INSPECTOR</span>
+              <h2 id="inspector-address">QUEEN</h2>
+            </div>
+            <button class="icon-button" id="inspector-close" aria-label="Close inspector">×</button>
+          </div>
+
+          <div class="cell-identity">
+            <div class="identity-hex">
+              <svg viewBox="0 0 100 88" aria-hidden="true">
+                <path d="M25 2h50l24 42-24 42H25L1 44Z" />
+                <text x="50" y="50" id="identity-value">120</text>
+              </svg>
+            </div>
+            <div>
+              <span class="identity-label" id="identity-label">THE ORIGIN CELL</span>
+              <strong id="identity-note">Executive Nectar Reserve</strong>
+              <span class="coordinate-line" id="coordinate-line">axial q 0 · r 0 · s 0</span>
+            </div>
+          </div>
+
+          <section class="inspector-section">
+            <div class="section-title">
+              <span>Six immediate reports</span>
+              <span class="section-badge">LIVE</span>
+            </div>
+            <div class="neighbor-list" id="neighbor-list"></div>
+          </section>
+
+          <section class="inspector-section">
+            <div class="section-title">
+              <span>Formula anatomy</span>
+              <button id="copy-formula" class="text-button">copy</button>
+            </div>
+            <div class="formula-card">
+              <code id="inspector-formula">120</code>
+              <p id="formula-explanation">A stubborn, artisanal constant. No neighboring cells were consulted.</p>
+            </div>
+          </section>
+
+          <section class="inspector-section compact">
+            <div class="section-title">
+              <span>Relative references</span>
+              <button class="text-button" id="show-guide">all functions</button>
+            </div>
+            <div class="reference-chips" id="reference-chips">
+              <button data-insert="NE">NE</button>
+              <button data-insert="NW">NW</button>
+              <button data-insert="E">E</button>
+              <button data-insert="W">W</button>
+              <button data-insert="SE">SE</button>
+              <button data-insert="SW">SW</button>
+              <button data-insert="RING(1)">RING(1)</button>
+              <button data-insert="INWARD">INWARD</button>
+            </div>
+          </section>
+
+          <section class="address-primer">
+            <div class="primer-graphic" aria-hidden="true">
+              <span class="primer-cell queen">Q</span>
+              <span class="primer-cell ne">NE1</span>
+              <span class="primer-cell e">E1</span>
+              <span class="primer-cell se">SE1</span>
+            </div>
+            <div>
+              <span class="eyebrow">A1 IS DEAD. LONG LIVE QUEEN.</span>
+              <p>Addresses are shortest walks from <strong>QUEEN</strong>: <code>NE2·E1</code>. Named addresses stay fixed; compass references move with the formula.</p>
+            </div>
+          </section>
+        </aside>
+      </main>
+
+      <div class="sheet-strip">
+        <button class="add-sheet" data-toast="A fresh comb has been provisioned" aria-label="Add sheet">+</button>
+        <button class="all-sheets" data-toast="There is only one sheet. It contains multitudes." aria-label="All sheets">☷</button>
+        <button class="sheet-tab active">
+          <span class="tab-hex">⬢</span>
+          Nectar forecast
+          <span class="tab-menu">⌄</span>
+        </button>
+        <button class="sheet-tab" data-toast="Payroll is sealed with propolis">
+          <span class="tab-hex muted">⬢</span>
+          Payroll (hexpenses)
+        </button>
+        <span class="sheet-strip-spacer"></span>
+        <span class="tab-joke">Circular references are now technically orbital references.</span>
+      </div>
+
+      <footer class="statusbar">
+        <div class="status-left">
+          <span class="ready-dot"></span>
+          <strong>Ready-ish</strong>
+          <span id="selection-summary">1 cell selected</span>
+        </div>
+        <div class="status-metrics">
+          <span>SUM <strong id="status-sum">120</strong></span>
+          <span>AVERAGE <strong id="status-average">120</strong></span>
+          <span>HIVE MORALE <strong id="status-morale">87%</strong></span>
+          <span class="calculation-state">CALCULATION: <strong>BUZZY</strong></span>
+        </div>
+      </footer>
+    </div>
+
+    <dialog class="function-dialog" id="function-dialog">
+      <form method="dialog">
+        <div class="dialog-heading">
+          <div>
+            <span class="eyebrow">HEXPRESSION LANGUAGE</span>
+            <h2>Functions for people with six directions</h2>
+          </div>
+          <button class="dialog-close" value="close" aria-label="Close">×</button>
+        </div>
+        <p class="dialog-intro">Formulas begin with <code>=</code>. Direction names are relative to whichever cell owns the formula, so autofill behaves itself in every spoke.</p>
+        <div class="function-grid">
+          <button type="button" data-formula="=ROUND(INWARD * 0.88 + POLLEN(12), 1)">
+            <code>INWARD</code>
+            <span>The neighbor one ring closer to QUEEN.</span>
+          </button>
+          <button type="button" data-formula="=AVG(RING(1))">
+            <code>RING(n)</code>
+            <span>All cells exactly n hex-steps away.</span>
+          </button>
+          <button type="button" data-formula="=SUM(NE, E, SE)">
+            <code>NE · E · SE</code>
+            <span>Compass references that travel when filled.</span>
+          </button>
+          <button type="button" data-formula="=CELL(&quot;QUEEN&quot;) * 0.1">
+            <code>CELL("NE2·E1")</code>
+            <span>A fixed hive address. QUEEN is the origin.</span>
+          </button>
+          <button type="button" data-formula="=POLLEN(20)">
+            <code>POLLEN(n)</code>
+            <span>Deterministic local noise. Auditors love it.</span>
+          </button>
+          <button type="button" data-formula="=ROUND(AVG(NEIGHBORS()), 1)">
+            <code>NEIGHBORS()</code>
+            <span>The complete six-cell executive committee.</span>
+          </button>
+          <button type="button" data-formula="=CLAMP(INWARD * 1.1, 0, 200)">
+            <code>CLAMP(x, lo, hi)</code>
+            <span>Synergy, but with adult supervision.</span>
+          </button>
+          <button type="button" data-formula="=STEP(&quot;NE&quot;, 3)">
+            <code>STEP("NE", n)</code>
+            <span>Look n cells away; edge looping included.</span>
+          </button>
+        </div>
+        <div class="dialog-tip">
+          <span>PRO TIP</span>
+          Click a recipe to load it into the selected cell, then drag the cell’s stinger to propagate the organizational mistake.
+        </div>
+      </form>
+    </dialog>
+
+    <div class="share-popover" id="share-popover" hidden>
+      <div class="share-hex">⬢</div>
+      <div>
+        <strong>Bees released.</strong>
+        <span>A fake link was copied to a real clipboard.</span>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="./app.js"></script>
+  </body>
+</html>

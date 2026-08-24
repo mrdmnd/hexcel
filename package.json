@@ -1,0 +1,15 @@
+{
+  "name": "hexcel-demo-tools",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The spreadsheet that rejects rectangular thinking.",
+  "scripts": {
+    "demo": "npm run demo:voice && npm run demo:record && npm run demo:render",
+    "demo:voice": "uv run --with edge-tts --with imageio-ffmpeg python3 scripts/render_voiceover.py",
+    "demo:record": "node scripts/record-demo.mjs",
+    "demo:render": "uv run --with imageio-ffmpeg python3 scripts/render_video.py"
+  },
+  "devDependencies": {
+    "playwright": "^1.62.1"
+  }
+}

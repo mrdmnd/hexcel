@@ -1,0 +1,110 @@
+[
+  {
+    "id": "welcome",
+    "title": "WELCOME TO HEXCEL",
+    "kicker": "A spreadsheet with more edge cases",
+    "narration": "Welcome to HEXcel: the spreadsheet for anyone who looked at four-sided cells and said, this data needs more edge cases. It is a fully operational nectar forecast, with absolutely no rectangular thinking.",
+    "gap_after": 0.55,
+    "index": 1,
+    "start": 0.7,
+    "end": 14.164,
+    "duration": 13.464,
+    "slot_end": 14.714
+  },
+  {
+    "id": "addressing",
+    "title": "A1 IS DEAD",
+    "kicker": "Long live QUEEN",
+    "narration": "Traditional spreadsheets begin at A one. Adorable. HEXcel begins at QUEEN, then addresses every cell as a shortest walk: northeast two, east one. It is less column-and-row, more turn-by-turn analytics. Hex dot tech built collaborative notebooks; we built collaborative neighbors.",
+    "gap_after": 0.45,
+    "index": 2,
+    "start": 14.714,
+    "end": 33.146,
+    "duration": 18.432,
+    "slot_end": 33.596
+  },
+  {
+    "id": "navigation",
+    "title": "THE HEX PAD",
+    "kicker": "Six directions. Seven keys. One heroically idle S.",
+    "narration": "Navigation uses the world's tiniest ergonomic hive. W and E take the upper spokes, A and D cross the middle, and Z and X go below. S remains in the center, bravely contributing nothing. Finally: a key performance indicator for the S key.",
+    "gap_after": 0.45,
+    "index": 3,
+    "start": 33.596,
+    "end": 50.156,
+    "duration": 16.56,
+    "slot_end": 50.606
+  },
+  {
+    "id": "formulas",
+    "title": "HEXPRESSIONISM",
+    "kicker": "Functions with six immediate reports",
+    "narration": "Now for hexpressions. Compass references are relative, so this formula averages three neighbors and adds locally sourced pollen. Every cell gets six inputs, which is one more stakeholder than any metric should have. The result is distributed intelligence, or just peer pressure with decimals.",
+    "gap_after": 0.45,
+    "index": 4,
+    "start": 50.606,
+    "end": 69.542,
+    "duration": 18.936,
+    "slot_end": 69.992
+  },
+  {
+    "id": "autofill",
+    "title": "GRAB THE STINGER",
+    "kicker": "Autofill has six opinions now",
+    "narration": "Grab the amber stinger and drag east. The formula propagates through the hive, recalculating by neighborhood as it goes. Regular autofill moves down. HEXcel moves in six directions, because our growth strategy has no single source of truth.",
+    "gap_after": 0.45,
+    "index": 5,
+    "start": 69.992,
+    "end": 86.36,
+    "duration": 16.368,
+    "slot_end": 86.81
+  },
+  {
+    "id": "wrapping",
+    "title": "NO EDGES, ONLY OPPORTUNITIES",
+    "kicker": "E7 has entered through W7",
+    "narration": "At the edge, references do not stop; they wrap to the opposite side. Here E seven asks for its eastern neighbor and gets W seven. That is not a bug. It is a global join with excellent work-life circumference.",
+    "gap_after": 0.5,
+    "index": 6,
+    "start": 86.81,
+    "end": 99.866,
+    "duration": 13.056,
+    "slot_end": 100.366
+  },
+  {
+    "id": "orbit",
+    "title": "#ORBIT!",
+    "kicker": "Circular references, but make them celestial",
+    "narration": "And if a cell references itself? Congratulations. The circular reference has been promoted to an orbital reference. We call it hash ORBIT. The formula is wrong, but geometrically ambitious.",
+    "gap_after": 0.5,
+    "index": 7,
+    "start": 100.366,
+    "end": 112.654,
+    "duration": 12.288,
+    "slot_end": 113.154
+  },
+  {
+    "id": "planet",
+    "title": "PLANET MODE",
+    "kicker": "The sheet has no edge. Legal is concerned.",
+    "narration": "Which brings us to Planet mode. The workbook is projected onto a rotating sphere, so every border becomes somebody else's Monday. A sphere cannot be tiled with hexagons alone, so topology requires twelve pentagons. Hex dot tech may have semantic models. We have a legally compliant soccer ball.",
+    "gap_after": 0.55,
+    "index": 8,
+    "start": 113.154,
+    "end": 131.442,
+    "duration": 18.288,
+    "slot_end": 131.992
+  },
+  {
+    "id": "outro",
+    "title": "HEXCEL",
+    "kicker": "Be there or be rectangular",
+    "narration": "That is HEXcel: neighbor-powered formulas, six-way autofill, looping references, and planetary-scale spreadsheet governance. It is business intelligence with more sides and fewer boundaries. Be there, be square, or open Hex dot tech when you need to get actual work done.",
+    "gap_after": 0.8,
+    "index": 9,
+    "start": 131.992,
+    "end": 148.24,
+    "duration": 16.248,
+    "slot_end": 149.04
+  }
+]
